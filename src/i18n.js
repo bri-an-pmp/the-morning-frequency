@@ -104,6 +104,9 @@ const T = {
     // morning flower
     flowerGrowing: 'grows with each paragraph — {n} of 3', flowerBloom: 'in full bloom',
     flowerAria: 'Your morning flower, drawn from your moods: {moods}',
+    codeCopied: 'copied ✓', codeCopyFailed: 'couldn’t copy — select the code and copy it',
+    pyPetal: 'a pointed petal: two arcs that meet at the tip', pyMove: 'lift the pen and move without drawing',
+    pyStem: 'the stem', pyPara: 'paragraph {n} · {mood}', pyLeaves: 'the leaves', pyCenter: 'the center',
   },
   es: {
     keyNotSet: 'Sin clave: se usan palabras clave.',
@@ -180,6 +183,9 @@ const T = {
     storyCta: 'escriba la suya →',
     flowerGrowing: 'crece con cada párrafo — {n} de 3', flowerBloom: 'en plena flor',
     flowerAria: 'Su flor de la mañana, dibujada a partir de sus ánimos: {moods}',
+    codeCopied: 'copiado ✓', codeCopyFailed: 'no se pudo copiar: seleccione el código y cópielo',
+    pyPetal: 'un pétalo en punta: dos arcos que se juntan en la punta', pyMove: 'levantar el lápiz y moverse sin dibujar',
+    pyStem: 'el tallo', pyPara: 'párrafo {n} · {mood}', pyLeaves: 'las hojas', pyCenter: 'el centro',
   },
 };
 
@@ -288,7 +294,8 @@ const PAGE_ES = {
   storyLine: 'agregue una frase de lo que escribió (opcional)', storyLineAria: 'Frase opcional para mostrar en su video',
   makeStory: 'hacer video para historias', storyImage: 'Su imagen para historias', shareStory: 'compartir en historias', downloadVideo: 'descargar video',
   calendarAria: 'Calendario', theme: 'Tema de colores', calendar: 'Calendario',
-  flowerTitle: 'su flor de la mañana',
+  flowerTitle: 'su flor de la mañana', flowerStyleAria: 'Estilo de la flor', flowerPaper: 'papel', flowerCode: 'oscuro · código',
+  flowerCodeTitle: 'el código Python (turtle) que dibuja su flor', flowerCopy: 'copiar Python', flowerCodeAria: 'Código Python de su flor',
 };
 
 export function translatePage() {
