@@ -105,8 +105,11 @@ const T = {
     flowerGrowing: 'grows with each paragraph — {n} of 3', flowerBloom: 'in full bloom',
     flowerAria: 'Your morning flower, drawn from your moods: {moods}',
     codeCopied: 'copied ✓', codeCopyFailed: 'couldn’t copy — select the code and copy it',
-    pyPetal: 'a pointed petal: two arcs that meet at the tip', pyMove: 'lift the pen and move without drawing',
-    pyStem: 'the stem', pyPara: 'paragraph {n} · {mood}', pyLeaves: 'the leaves', pyCenter: 'the center',
+    flowerAria3d: 'Your morning flower in 3D, made of text characters and turning slowly. Moods: {moods}',
+    py3dTitle: 'The Morning Frequency: your morning flower in 3D, drawn with text characters',
+    py3dHow: 'Save this as flower.py, then run it in a terminal: python3 flower.py   (Ctrl+C stops it)',
+    py3dRings: 'One line per paragraph: mood, color, petals, length, width, shape, lift, curl, twist, every-other length, second layer',
+    py3dSize: 'Fit the picture to the terminal window', py3dWindows: 'turns on colors in the Windows terminal',
   },
   es: {
     keyNotSet: 'Sin clave: se usan palabras clave.',
@@ -184,8 +187,11 @@ const T = {
     flowerGrowing: 'crece con cada párrafo — {n} de 3', flowerBloom: 'en plena flor',
     flowerAria: 'Su flor de la mañana, dibujada a partir de sus ánimos: {moods}',
     codeCopied: 'copiado ✓', codeCopyFailed: 'no se pudo copiar: seleccione el código y cópielo',
-    pyPetal: 'un pétalo en punta: dos arcos que se juntan en la punta', pyMove: 'levantar el lápiz y moverse sin dibujar',
-    pyStem: 'el tallo', pyPara: 'párrafo {n} · {mood}', pyLeaves: 'las hojas', pyCenter: 'el centro',
+    flowerAria3d: 'Su flor de la mañana en 3D, hecha de caracteres de texto y girando despacio. Ánimos: {moods}',
+    py3dTitle: 'The Morning Frequency: su flor de la mañana en 3D, dibujada con caracteres de texto',
+    py3dHow: 'Guárdelo como flower.py y ejecútelo en una terminal: python3 flower.py   (Ctrl+C lo detiene)',
+    py3dRings: 'Una línea por párrafo: ánimo, color, pétalos, largo, ancho, forma, inclinación, curva, giro, largo alterno, segunda capa',
+    py3dSize: 'Ajustar el dibujo al tamaño de la terminal', py3dWindows: 'activa los colores en la terminal de Windows',
   },
 };
 
@@ -295,7 +301,7 @@ const PAGE_ES = {
   makeStory: 'hacer video para historias', storyImage: 'Su imagen para historias', shareStory: 'compartir en historias', downloadVideo: 'descargar video',
   calendarAria: 'Calendario', theme: 'Tema de colores', calendar: 'Calendario',
   flowerTitle: 'su flor de la mañana', flowerStyleAria: 'Estilo de la flor', flowerPaper: 'papel', flowerCode: 'oscuro · código',
-  flowerCodeTitle: 'el código Python (turtle) que dibuja su flor', flowerCopy: 'copiar Python', flowerCodeAria: 'Código Python de su flor',
+  flowerCodeTitle: 'el programa Python que dibuja esta flor en una terminal', flowerCopy: 'copiar Python', flowerCodeAria: 'Código Python de su flor',
 };
 
 export function translatePage() {

@@ -5,19 +5,18 @@
 // circle), so each mood's recipe reads like turtle code. The joyful one is the original:
 //   for _ in range(12): pen.circle(50); pen.right(30)
 // The canvas is small on purpose and shown scaled up with crisp pixels, for the lo-fi look.
-// Two styles: "paper" (cream card, film grain) and "code" (dark terminal with scanlines, plus
-// the real Python turtle program for the flower, which the writer can copy and run).
+// Two styles: "paper" (this turtle drawing on a cream card) and "code" (a turning 3D flower made of
+// text characters, with the Python program that prints it in a terminal; see flower3d.js).
 import { moodProfile } from './moods.js';
 import { t, moodName, LOCALE } from './i18n.js';
+import { buildModel, renderGrid, drawGrid, growthAt, springOut, pythonProgram, PIC_W, PIC_H } from './flower3d.js';
 
 const W = 180, H = 240;            // canvas pixels
 const CX = 90, CY = 92;            // the flower's center
 const PAPER = '#f4ecdf';
 const STEM = '#4e8a3a';
-const CODE_BG = '#0c110e', CODE_GRID = '#152019', CODE_STEM = '#5fd06c';
 const GOAL = 3;
 const RING_RADIUS = [58, 39, 21];  // outer, middle, inner ring (pixels, before the valence nudge)
-const PY_SCALE = 2.5;              // canvas pixels → Python turtle steps, so the program draws a big flower
 
 // ─── Style (paper or code), remembered between visits ─────────────────────────
 const STYLE_KEY = 'tmf_flower_style';
@@ -25,16 +24,6 @@ let style = 'paper';
 try { if (localStorage.getItem(STYLE_KEY) === 'code') style = 'code'; } catch (e) { /* default */ }
 export function flowerStyle() { return style; }
 
-function hexMix(a, b, amt) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const ch = s => Math.round(((pa >> s) & 255) * (1 - amt) + ((pb >> s) & 255) * amt);
-  return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
-}
-// On the dark terminal, colors glow: lighter, and the stem turns phosphor green
-function tint(color) {
-  if (style !== 'code') return color;
-  return color === STEM ? CODE_STEM : hexMix(color, '#ffffff', 0.3);
-}
 
 // ─── A tiny turtle ────────────────────────────────────────────────────────────
 // Works in turtle coordinates (y up, heading 0 = east, left = counter-clockwise) and records
@@ -80,75 +69,27 @@ function polygons(tt, n, sides, len) {
 }
 
 // ─── One recipe per mood (e = energy 0–1: livelier moods get more petals) ─────
-// Each has a drawing version (draw) and the same steps written as Python (py). In py, k scales
-// every length and h is the ring's starting heading.
-const num = v => String(Math.round(v * 10) / 10);
-const pyLoop = (n, body) => [`for _ in range(${n}):`, ...body.map(l => '    ' + l)];
-const pyRosette = (n, r) => pyLoop(n, [`pen.circle(${num(r)})`, `pen.right(${num(360 / n)})`]);
-const pyPetals = (n, len, open) => pyLoop(n, [`petal(pen, ${num(len)}, ${open})`, `pen.right(${num(360 / n)})`]);
-const pyPolygons = (n, sides, len) => pyLoop(n, [...pyLoop(sides, [`pen.forward(${num(len)})`, `pen.right(${num(360 / sides)})`]), `pen.right(${num(360 / n)})`]);
-
 const RECIPES = {
-  joyful: {                                                                      // your original: 12 circles, 30° apart
-    draw: (tt, e) => rosette(tt, Math.round(8 + e * 5), 50),
-    py: (k, e) => pyRosette(Math.round(8 + e * 5), 50 * k),
+  joyful:      (tt, e) => rosette(tt, Math.round(8 + e * 5), 50),                 // your original: 12 circles, 30° apart
+  celebratory: tt => { rosette(tt, 16, 50); for (let i = 0; i < 24; i++) { tt.forward(110); tt.back(110); tt.right(15); } },
+  'alegría':   tt => { rosette(tt, 10, 50); rosette(tt, 10, 25); },               // flamenco ruffles
+  groovy:      tt => { for (let i = 0; i < 14; i++) { tt.circle(i % 2 ? 50 : 30); tt.right(360 / 14); } },
+  hopeful:     (tt, e) => petals(tt, Math.round(6 + e * 4), 100, 50),
+  grateful:    tt => { petals(tt, 9, 100, 60); tt.right(20); petals(tt, 9, 70, 60); },
+  loving:      tt => {                                                            // a ring of hearts
+    for (let i = 0; i < 6; i++) {
+      tt.setheading(i * 60 - 90); tt.left(140); tt.forward(113);
+      tt.circle(-57.3, 200); tt.left(120); tt.circle(-57.3, 200); tt.forward(112);
+    }
   },
-  celebratory: {
-    draw: tt => { rosette(tt, 16, 50); for (let i = 0; i < 24; i++) { tt.forward(110); tt.back(110); tt.right(15); } },
-    py: k => [...pyRosette(16, 50 * k), ...pyLoop(24, [`pen.forward(${num(110 * k)})`, `pen.back(${num(110 * k)})`, 'pen.right(15)'])],
-  },
-  'alegría': {                                                                   // flamenco ruffles
-    draw: tt => { rosette(tt, 10, 50); rosette(tt, 10, 25); },
-    py: k => [...pyRosette(10, 50 * k), ...pyRosette(10, 25 * k)],
-  },
-  groovy: {
-    draw: tt => { for (let i = 0; i < 14; i++) { tt.circle(i % 2 ? 50 : 30); tt.right(360 / 14); } },
-    py: k => ['for i in range(14):', `    pen.circle(${num(50 * k)} if i % 2 else ${num(30 * k)})`, `    pen.right(${num(360 / 14)})`],
-  },
-  hopeful: {
-    draw: (tt, e) => petals(tt, Math.round(6 + e * 4), 100, 50),
-    py: (k, e) => pyPetals(Math.round(6 + e * 4), 100 * k, 50),
-  },
-  grateful: {
-    draw: tt => { petals(tt, 9, 100, 60); tt.right(20); petals(tt, 9, 70, 60); },
-    py: k => [...pyPetals(9, 100 * k, 60), 'pen.right(20)', ...pyPetals(9, 70 * k, 60)],
-  },
-  loving: {                                                                      // a ring of hearts
-    draw: tt => {
-      for (let i = 0; i < 6; i++) {
-        tt.setheading(i * 60 - 90); tt.left(140); tt.forward(113);
-        tt.circle(-57.3, 200); tt.left(120); tt.circle(-57.3, 200); tt.forward(112);
-      }
-    },
-    py: (k, e, h) => ['for i in range(6):', `    pen.setheading(${num(h - 90)} + i * 60)`, '    pen.left(140)', `    pen.forward(${num(113 * k)})`,
-      `    pen.circle(${num(-57.3 * k)}, 200)`, '    pen.left(120)', `    pen.circle(${num(-57.3 * k)}, 200)`, `    pen.forward(${num(112 * k)})`],
-  },
-  ternura: {                                                                     // soft, round petals
-    draw: tt => petals(tt, 6, 80, 100),
-    py: k => pyPetals(6, 80 * k, 100),
-  },
-  nostalgic: {                                                                   // a faded double image
-    draw: tt => { petals(tt, 7, 100, 60); tt.right(6); petals(tt, 7, 92, 60); },
-    py: k => [...pyPetals(7, 100 * k, 60), 'pen.right(6)', ...pyPetals(7, 92 * k, 60)],
-  },
-  dreamy: {                                                                      // a drifting spiral
-    draw: tt => { for (let i = 0; i < 12; i++) { tt.circle(12 + i * 4); tt.right(30); } },
-    py: k => ['for i in range(12):', `    pen.circle(${num(12 * k)} + i * ${num(4 * k)})`, '    pen.right(30)'],
-  },
-  reflective: { draw: tt => polygons(tt, 10, 4, 70), py: k => pyPolygons(10, 4, 70 * k) },
-  analytical: { draw: tt => polygons(tt, 12, 6, 45), py: k => pyPolygons(12, 6, 45 * k) },
-  melancholic: {                                                                 // petals hanging down
-    draw: tt => { tt.setheading(170); for (let i = 0; i < 5; i++) { petal(tt, 100, 40); tt.left(40); } },
-    py: (k, e, h) => [`pen.setheading(${num(h + 170)})`, ...pyLoop(5, [`petal(pen, ${num(100 * k)}, 40)`, 'pen.left(40)'])],
-  },
-  tense: {                                                                       // a spiky star
-    draw: tt => { for (let i = 0; i < 17; i++) { tt.forward(100); tt.right(180 - 180 / 17); } },
-    py: k => pyLoop(17, [`pen.forward(${num(100 * k)})`, `pen.right(${num(180 - 180 / 17)})`]),
-  },
-  duende: {                                                                      // six five-pointed stars
-    draw: tt => { for (let i = 0; i < 6; i++) { for (let j = 0; j < 5; j++) { tt.forward(100); tt.right(144); } tt.right(60); } },
-    py: k => pyLoop(6, [...pyLoop(5, [`pen.forward(${num(100 * k)})`, 'pen.right(144)']), 'pen.right(60)']),
-  },
+  ternura:     tt => petals(tt, 6, 80, 100),                                      // soft, round petals
+  nostalgic:   tt => { petals(tt, 7, 100, 60); tt.right(6); petals(tt, 7, 92, 60); },  // a faded double image
+  dreamy:      tt => { for (let i = 0; i < 12; i++) { tt.circle(12 + i * 4); tt.right(30); } },  // a drifting spiral
+  reflective:  tt => polygons(tt, 10, 4, 70),
+  analytical:  tt => polygons(tt, 12, 6, 45),
+  melancholic: tt => { tt.setheading(170); for (let i = 0; i < 5; i++) { petal(tt, 100, 40); tt.left(40); } },  // petals hanging down
+  tense:       tt => { for (let i = 0; i < 17; i++) { tt.forward(100); tt.right(180 - 180 / 17); } },            // a spiky star
+  duende:      tt => { for (let i = 0; i < 6; i++) { for (let j = 0; j < 5; j++) { tt.forward(100); tt.right(144); } tt.right(60); } },  // six five-pointed stars
 };
 // Shapes that should stay where the turtle started instead of being centered
 const KEEP_ORIGIN = new Set(['melancholic']);
@@ -165,13 +106,10 @@ function seeded(seed) {
 }
 const clamp01 = v => (Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : 0.5);
 
-// A ring of petals for one paragraph, as pixel segments around the flower's center (y up).
-// Also returns where the turtle starts (x, y, heading) and how much the recipe was scaled,
-// so the Python version draws exactly the same ring.
+// A ring of petals for one paragraph, as pixel segments around the flower's center (y up)
 function buildRing(mood, energy, valence, index) {
-  const recipe = RECIPES[mood] || RECIPES.joyful;
   const tt = new Turtle();
-  recipe.draw(tt, energy);
+  (RECIPES[mood] || RECIPES.joyful)(tt, energy);
   let segs = tt.strokes, mx = 0, my = 0;
   if (!KEEP_ORIGIN.has(mood)) {
     const xs = segs.flatMap(s => [s[0], s[2]]), ys = segs.flatMap(s => [s[1], s[3]]);
@@ -185,10 +123,7 @@ function buildRing(mood, energy, valence, index) {
   const turn = deg * Math.PI / 180;
   const cos = Math.cos(turn), sin = Math.sin(turn);
   const place = (x, y) => [(x * cos - y * sin) * scale, (x * sin + y * cos) * scale];
-  return {
-    segs: segs.map(([a, b, c, d]) => [...place(a, b), ...place(c, d)]),
-    start: place(-mx, -my), heading: deg, scale, recipe,
-  };
+  return segs.map(([a, b, c, d]) => [...place(a, b), ...place(c, d)]);
 }
 
 function stemStrokes() {
@@ -196,10 +131,9 @@ function stemStrokes() {
   tt.setheading(-90); tt.forward(90);   // your original: pen.right(90); pen.forward(150), scaled to fit
   return tt.strokes;
 }
-const LEAVES = [[-62, 150, 26], [-74, 30, 22]];   // [height on the stem, heading, length]
 function leafStrokes() {
   const tt = new Turtle();
-  LEAVES.forEach(([y, h, len]) => { tt.x = 0; tt.y = y; tt.setheading(h); petal(tt, len, 70); });
+  [[-62, 150, 26], [-74, 30, 22]].forEach(([y, h, len]) => { tt.x = 0; tt.y = y; tt.setheading(h); petal(tt, len, 70); });
   return tt.strokes;
 }
 
@@ -214,7 +148,7 @@ function layersFor(tracks) {
   const rings = tracks.slice(0, GOAL).filter(Boolean).map((tr, i) => {
     const p = moodProfile(tr.profile ? tr.profile.label : tr.moodData?.mood);
     const r = { mood: p.label, color: p.color, energy: clamp01(tr.moodData?.energy ?? p.energy), valence: clamp01(tr.moodData?.valence ?? p.valence) };
-    return { ...r, ...buildRing(r.mood, r.energy, r.valence, i) };
+    return { ...r, segs: buildRing(r.mood, r.energy, r.valence, i) };
   });
   if (!rings.length) return { layers: [], rings };
   const layers = [{ sig: 'stem', color: STEM, width: 3, ms: 900, segs: stemStrokes() }];
@@ -229,39 +163,6 @@ function layersFor(tracks) {
   return { layers, rings, center };
 }
 
-// ─── The same flower as a Python program ──────────────────────────────────────
-// Runs with plain Python 3 (turtle comes with it) and draws the flower on screen.
-export function pythonFor(tracks) {
-  const { rings, center } = layersFor(tracks || []);
-  if (!rings.length) return '';
-  const Z = PY_SCALE;
-  const at = (x, y, h) => `move(${num(x * Z)}, ${num(y * Z)}, ${num(h)})`;
-  const lines = [
-    'import math', 'import turtle', '',
-    'pen = turtle.Turtle()', 'pen.speed(0)',
-    `turtle.bgcolor("${style === 'code' ? CODE_BG : PAPER}")`, '',
-    'def petal(pen, length, opening):',
-    `    # ${t('pyPetal')}`,
-    '    radius = length / (2 * math.sin(math.radians(opening / 2)))',
-    '    for _ in range(2):', '        pen.circle(radius, opening)', '        pen.left(180 - opening)', '',
-    'def move(x, y, heading):',
-    `    # ${t('pyMove')}`,
-    '    pen.penup()', '    pen.goto(x, y)', '    pen.setheading(heading)', '    pen.pendown()', '',
-    `# ${t('pyStem')}`,
-    `pen.color("${tint(STEM)}")`, 'pen.pensize(5)', at(0, 0, -90), `pen.forward(${num(90 * Z)})`, 'pen.pensize(1)',
-  ];
-  rings.forEach((r, i) => {
-    lines.push('', `# ${t('pyPara', { n: i + 1, mood: moodName(r.mood) })}`, `pen.color("${tint(r.color)}")`,
-      at(r.start[0], r.start[1], r.heading), ...r.recipe.py(r.scale * Z, r.energy, r.heading));
-  });
-  if (rings.length >= GOAL) {
-    lines.push('', `# ${t('pyLeaves')}`, `pen.color("${tint(STEM)}")`, 'pen.pensize(2)');
-    LEAVES.forEach(([y, h, len]) => lines.push(at(0, y, h), `petal(pen, ${num(len * Z)}, 70)`));
-  }
-  lines.push('', `# ${t('pyCenter')}`, at(0, 0, 0), `pen.dot(20, "${tint(center)}")`, 'pen.hideturtle()', 'turtle.done()');
-  return lines.join('\n');
-}
-
 // ─── Drawing ──────────────────────────────────────────────────────────────────
 const px = (x, y) => [CX + x, CY - y];
 // A slight hand-drawn wobble. It depends only on the point, so joined segments stay joined.
@@ -272,17 +173,17 @@ function wobble(x, y) {
 
 function drawSeg(c, layer, s) {
   const [x1, y1] = wobble(...px(s[0], s[1])), [x2, y2] = wobble(...px(s[2], s[3]));
-  c.strokeStyle = tint(layer.color); c.lineWidth = layer.width;
+  c.strokeStyle = layer.color; c.lineWidth = layer.width;
   c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
 }
 function drawDot(c, color) {
-  c.fillStyle = tint(color); c.strokeStyle = style === 'code' ? '#d8e6dc' : '#3a2f26'; c.lineWidth = 1;
+  c.fillStyle = color; c.strokeStyle = '#3a2f26'; c.lineWidth = 1;
   c.beginPath(); c.arc(CX, CY, 4, 0, Math.PI * 2); c.fill(); c.stroke();
 }
 // The turtle itself: a small arrow pointing the way it's drawing
 function drawTurtle(c, pen) {
   const [x, y] = px(pen.x, pen.y), a = -pen.a;
-  c.fillStyle = style === 'code' ? '#e8fbe9' : '#2b2b2b';
+  c.fillStyle = '#2b2b2b';
   c.beginPath();
   c.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4);
   c.lineTo(x + Math.cos(a + 2.5) * 3, y + Math.sin(a + 2.5) * 3);
@@ -292,41 +193,27 @@ function drawTurtle(c, pen) {
 
 function makeCanvas() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
 
-// The background: paper with a pixel sun, or a terminal grid with an outlined sun; then the
-// ground and a few blades of grass (always the same)
+// The paper: a pixel sun, the ground and a few blades of grass (always the same)
 function drawPaper(c) {
-  const code = style === 'code';
-  c.fillStyle = code ? CODE_BG : PAPER; c.fillRect(0, 0, W, H);
+  c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
   c.lineCap = 'round'; c.lineJoin = 'round';
-  if (code) {
-    c.strokeStyle = CODE_GRID; c.lineWidth = 1;
-    for (let x = 6; x < W; x += 12) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, H); c.stroke(); }
-    for (let y = 8; y < H; y += 12) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(W, y + 0.5); c.stroke(); }
-  }
   const sun = new Turtle(); sun.x = 68; sun.y = 60; sun.circle(10);
-  if (!code) { c.fillStyle = '#f6d58a'; c.beginPath(); c.arc(...px(68, 70), 10, 0, Math.PI * 2); c.fill(); }
-  sun.strokes.forEach(s => drawSeg(c, { color: code ? '#c99a3a' : '#e0a43a', width: 1 }, s));
-  drawSeg(c, { color: code ? '#2f5a3c' : '#a8946f', width: 1 }, [-88, -108, 88, -108]);
+  c.fillStyle = '#f6d58a'; c.beginPath(); c.arc(...px(68, 70), 10, 0, Math.PI * 2); c.fill();
+  sun.strokes.forEach(s => drawSeg(c, { color: '#e0a43a', width: 1 }, s));
+  drawSeg(c, { color: '#a8946f', width: 1 }, [-88, -108, 88, -108]);
   const rand = seeded(7);
   for (let i = 0; i < 22; i++) {
     const x = -84 + rand() * 168, hgt = 2 + rand() * 5, lean = (rand() - 0.5) * 3;
     drawSeg(c, { color: STEM, width: 1 }, [x, -108, x + lean, -108 + hgt]);
   }
 }
-// On top of everything: film grain on paper, scanlines on the terminal
+// Film grain on top of everything
 function makeOverlay() {
   const g = makeCanvas(), c = g.getContext('2d'), img = c.createImageData(W, H), rand = seeded(42);
-  const code = style === 'code';
   for (let i = 0; i < img.data.length; i += 4) {
-    const row = Math.floor(i / 4 / W);
-    if (code) {
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = 0;
-      img.data[i + 3] = (row % 2 ? 46 : 0) + Math.round(rand() * 14);
-    } else {
-      const v = rand() < 0.5 ? 0 : 255;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = Math.round(rand() * 22);
-    }
+    const v = rand() < 0.5 ? 0 : 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = Math.round(rand() * 22);
   }
   c.putImageData(img, 0, 0);
   return g;
@@ -334,8 +221,8 @@ function makeOverlay() {
 
 // ─── The panel ────────────────────────────────────────────────────────────────
 let els = null, view = null, ink = null, inkCtx = null, overlay = null;
-let drawn = [];          // layers already on (or queued for) the ink canvas
-let queue = [];          // [{ layer, next segment, ms }] still to animate
+let drawn = [];          // paper: layers already on (or queued for) the ink canvas
+let queue = [];          // paper: [{ layer, next segment, ms }] still to animate
 let frame = null, layerStart = 0, cursor = null, lastTracks = [];
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -350,48 +237,57 @@ export function initFlower() {
     styleBtns: [...document.querySelectorAll('.flower-style-btn')],
   };
   if (!els.panel) return;
-  els.canvas.width = W; els.canvas.height = H;
   view = els.canvas.getContext('2d');
   ink = makeCanvas(); inkCtx = ink.getContext('2d');
+  overlay = makeOverlay();
   els.styleBtns.forEach(b => b.addEventListener('click', () => setFlowerStyle(b.dataset.style)));
   if (els.copy) els.copy.addEventListener('click', copyPython);
+  // The 3D flower only turns while it's on screen and the page is open
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { onScreen = entries[0].isIntersecting; wake3d(); }).observe(els.panel);
+  }
+  document.addEventListener('visibilitychange', wake3d);
   applyStyle();
 }
 
-// Switch between paper and code; the flower is redrawn at once in the new style
+// Switch between paper and code; the flower is shown at once in the new style
 export function setFlowerStyle(next) {
   style = next === 'code' ? 'code' : 'paper';
   try { localStorage.setItem(STYLE_KEY, style); } catch (e) { /* not essential */ }
   applyStyle();
-  if (drawn.length) { drawn = []; updateFlower(lastTracks, { instant: true }); }
+  if (lastTracks.length) { drawn = []; g3.starts = [null, null, null, null, null, null]; g3.sigs = []; updateFlower(lastTracks, { instant: true }); }
 }
 function applyStyle() {
-  overlay = makeOverlay();
-  els.panel.classList.toggle('code', style === 'code');
+  const code = style === 'code';
+  els.panel.classList.toggle('code', code);
   els.styleBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.style === style ? 'true' : 'false'));
-  if (els.code) els.code.hidden = style !== 'code';
+  if (els.code) els.code.hidden = !code;
   finishQueue();
-  clearInk();
-  drawn.forEach(drawLayerNow);
-  compose();
+  stop3d();
+  if (code) { els.canvas.width = PIC_W; els.canvas.height = PIC_H; }
+  else { els.canvas.width = W; els.canvas.height = H; clearInk(); drawn.forEach(drawLayerNow); compose(); }
 }
 
 async function copyPython() {
   const label = els.copy.dataset.label || (els.copy.dataset.label = els.copy.textContent);
   try {
-    await navigator.clipboard.writeText(pythonFor(lastTracks));
+    await navigator.clipboard.writeText(currentPython());
     els.copy.textContent = t('codeCopied');
   } catch (e) {
     els.copy.textContent = t('codeCopyFailed');
   }
   setTimeout(() => { els.copy.textContent = label; }, 2500);
 }
+function currentPython() {
+  const { rings, center } = layersFor(lastTracks);
+  return rings.length ? pythonProgram(rings, center) : '';
+}
 
-// The Python, lightly colored: comments, numbers, quoted colors and keywords
+// The Python, lightly colored: comments, quoted text, keywords and numbers
 function showPython(code) {
   if (!els.codeText) return;
   els.codeText.textContent = '';
-  const token = /(#.*$)|("[^"]*")|\b(for|in|range|def|import|if|else)\b|(-?\b\d+(?:\.\d+)?\b)/gm;
+  const token = /(#.*$)|("[^"\n]*")|\b(for|in|range|def|import|if|else|elif|return|while|try|except|lambda|not|and|or|True|False|None)\b|(-?\b\d+(?:\.\d+)?\b)/gm;
   let last = 0, m;
   while ((m = token.exec(code))) {
     if (m.index > last) els.codeText.append(code.slice(last, m.index));
@@ -404,6 +300,7 @@ function showPython(code) {
   els.codeText.append(code.slice(last));
 }
 
+// ─── Paper: the turtle drawing ────────────────────────────────────────────────
 function clearInk() {
   inkCtx.clearRect(0, 0, W, H);
   drawPaper(inkCtx);
@@ -441,13 +338,7 @@ function tick(now) {
   frame = requestAnimationFrame(tick);
 }
 
-// Show the flower for these paragraphs. New or changed parts are drawn stroke by stroke,
-// like the turtle drawing them; `instant` (opening a saved entry) draws it all at once.
-export function updateFlower(tracks, { instant = false } = {}) {
-  if (!els || !els.panel) return;
-  lastTracks = tracks || [];
-  const { layers, rings } = layersFor(lastTracks);
-  if (!layers.length) { resetFlower(); return; }
+function updatePaper(layers, instant) {
   finishQueue();
   // Keep what's already drawn up to the first layer that differs; redraw from there
   let k = 0;
@@ -464,33 +355,104 @@ export function updateFlower(tracks, { instant = false } = {}) {
   }
   drawn = layers;
   compose();
-  showPython(pythonFor(lastTracks));
+}
+
+// ─── Dark · code: the 3D character flower ─────────────────────────────────────
+// Parts grow in when they first appear (or change), then the flower keeps turning slowly.
+const GROW_MS = [900, 1400, 1400, 1400, 1000, 1400];   // stem, ring 1–3, leaves, center
+const g3 = { model: null, starts: [null, null, null, null, null, null], sigs: [], loop: null, last: 0, t0: performance.now() };
+let onScreen = true;
+
+function update3d(rings, center, instant) {
+  const now = performance.now();
+  const sigs = rings.map(r => `${r.mood}:${r.energy.toFixed(2)}:${r.valence.toFixed(2)}`);
+  const quick = instant || reduceMotion();
+  const begin = (group, at) => { g3.starts[group] = quick ? -1e9 : at; };
+  let at = now;
+  if (g3.starts[0] === null) { begin(0, at); at += GROW_MS[0]; }
+  rings.forEach((r, i) => {
+    if (g3.sigs[i] !== sigs[i]) { begin(i + 1, at); if (i === 0) begin(5, at); at += 400; }
+  });
+  for (let i = rings.length; i < 3; i++) g3.starts[i + 1] = null;
+  if (rings.length >= 3 && (g3.starts[4] === null || g3.sigs.length < 3)) begin(4, at + GROW_MS[3]);
+  if (rings.length < 3) g3.starts[4] = null;
+  g3.sigs = sigs;
+  g3.model = buildModel(rings, center);
+  render3d(now);
+  wake3d();
+}
+function growth3d(now) {
+  return g3.starts.map((s, i) => {
+    if (s === null) return 0;
+    const x = (now - s) / GROW_MS[i];
+    return i === 0 ? Math.max(0, Math.min(1, x)) : springOut(x);
+  });
+}
+function render3d(now) {
+  if (!g3.model || style !== 'code') return;
+  const yaw = reduceMotion() ? 0.6 : 0.6 + (now - g3.t0) / 1000 * 0.35;
+  drawGrid(view, renderGrid(g3.model, yaw, growth3d(now)));
+}
+function wake3d() {
+  const run = style === 'code' && g3.model && onScreen && !document.hidden && !reduceMotion() && els.panel.classList.contains('show');
+  if (run && !g3.loop) {
+    const step = now => {
+      // About 24 frames a second is plenty for text, and easy on phone batteries
+      if (now - g3.last > 40) { g3.last = now; render3d(now); }
+      g3.loop = requestAnimationFrame(step);
+    };
+    g3.loop = requestAnimationFrame(step);
+  } else if (!run) stop3d();
+}
+function stop3d() { if (g3.loop) cancelAnimationFrame(g3.loop); g3.loop = null; }
+
+// Show the flower for these paragraphs. New or changed parts are drawn in (paper: stroke by
+// stroke, like the turtle; code: growing in 3D); `instant` (opening a saved entry) shows it at once.
+export function updateFlower(tracks, { instant = false } = {}) {
+  if (!els || !els.panel) return;
+  lastTracks = tracks || [];
+  const { layers, rings, center } = layersFor(lastTracks);
+  if (!layers.length) { resetFlower(); return; }
+  els.panel.classList.add('show');
+  if (style === 'code') { drawn = layers; update3d(rings, center, instant); }
+  else updatePaper(layers, instant);
+  showPython(pythonProgram(rings, center));
 
   const names = rings.map(r => moodName(r.mood));
   let list = names.join(', ');
   try { list = new Intl.ListFormat(LOCALE, { style: 'long', type: 'conjunction' }).format(names); } catch (e) { /* plain commas */ }
-  els.canvas.setAttribute('aria-label', t('flowerAria', { moods: list }));
+  els.canvas.setAttribute('aria-label', t(style === 'code' ? 'flowerAria3d' : 'flowerAria', { moods: list }));
   els.caption.textContent = names.join(' · ') + ' — ' + (rings.length >= GOAL ? t('flowerBloom') : t('flowerGrowing', { n: rings.length }));
-  els.panel.classList.add('show');
 }
 
 export function resetFlower() {
   if (!els || !els.panel) return;
   finishQueue();
+  stop3d();
   drawn = []; lastTracks = [];
-  clearInk();
-  compose();
+  g3.model = null; g3.starts = [null, null, null, null, null, null]; g3.sigs = [];
+  if (style === 'paper') { clearInk(); compose(); }
   if (els.codeText) els.codeText.textContent = '';
   els.panel.classList.remove('show');
 }
 
 // ─── For the story video ──────────────────────────────────────────────────────
-// Returns frame(t): the flower as it stands t seconds into the video, on its own small canvas
-// (background and overlay included, in the chosen style), to be drawn scaled up. The stem comes
-// first, each ring of petals is drawn while its paragraph's music starts (starts[i] seconds in),
-// then the leaves and center. frame(Infinity) is the finished flower.
+// Returns frame(t): the flower as it stands t seconds into the video, on its own canvas, in the
+// chosen style. Paper: the stem comes first, each ring of petals is drawn while its paragraph's
+// music starts (starts[i] seconds in), then the leaves and center. Code: the same parts grow in
+// 3D at those moments while the flower turns. frame(Infinity) is the finished flower.
 export function makeFlowerFrames(tracks, starts) {
-  const { layers } = layersFor(tracks || []);
+  const { layers, rings, center } = layersFor(tracks || []);
+  if (style === 'code') {
+    const model = buildModel(rings, center);
+    const off = document.createElement('canvas'); off.width = PIC_W; off.height = PIC_H;
+    const c = off.getContext('2d');
+    return function frame(time) {
+      const done = !Number.isFinite(time);
+      drawGrid(c, renderGrid(model, done ? 0.6 : 0.6 + time * 0.35, done ? [1, 1, 1, 1, 1, 1] : growthAt(time, rings.length, starts)));
+      return off;
+    };
+  }
   const off = makeCanvas(), c = off.getContext('2d');
   const film = makeOverlay();
   let ring = 0, end = 0;

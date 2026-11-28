@@ -381,7 +381,7 @@ textarea:focus ~ .corner { opacity: 0.9; }
 .flower-panel.code .flower-style { background: #121a15; border-color: #24352a; }
 .flower-panel.code .flower-style-btn { color: #c3d8c8; }
 .flower-panel.code .flower-style-btn[aria-pressed="true"] { background: #5fd06c; color: #08120b; }
-.flower-panel.code .flower-canvas { box-shadow: 0 0 0 1px #24352a, 0 0 28px rgba(95, 208, 108, 0.18); }
+.flower-panel.code .flower-canvas { width: min(100%, 380px); image-rendering: auto; background: #0a0d0b; box-shadow: 0 0 0 1px #24352a, 0 0 28px rgba(95, 208, 108, 0.14); }
 .flower-code { margin-top: 16px; text-align: left; }
 .flower-code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #c3d8c8; font-size: calc(14px * var(--ts, 1)); }
 .flower-copy { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #5fd06c; background: transparent; color: #9fe0a8; font-family: var(--font-label); font-size: calc(14px * var(--ts, 1)); cursor: pointer; }

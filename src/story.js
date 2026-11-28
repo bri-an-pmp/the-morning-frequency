@@ -186,12 +186,12 @@ function makeFrameDrawer(g, opts) {
     const fw = 432, fh = 576, fx = cx - fw / 2, fy = cy - fh / 2 + 20;
     g.save();
     g.shadowColor = 'rgba(40, 60, 90, 0.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
-    g.fillStyle = flowerStyle() === 'code' ? '#0c110e' : '#f4ecdf';
+    g.fillStyle = flowerStyle() === 'code' ? '#0a0d0b' : '#f4ecdf';
     card(g, fx, fy, fw, fh); g.fill();
     g.restore();
     g.save();
     card(g, fx, fy, fw, fh); g.clip();
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = flowerStyle() === 'code';   // chunky pixels for paper, smooth letters for code
     g.drawImage(flower(analyser ? t : Infinity), fx, fy, fw, fh);
     g.restore();
 
