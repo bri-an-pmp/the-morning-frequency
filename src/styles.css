@@ -364,6 +364,12 @@ textarea:focus ~ .corner { opacity: 0.9; }
 
 .meta-row { display: flex; justify-content: space-between; margin-top: 12px; font-size: calc(13px * var(--ts, 1)); color: var(--muted); letter-spacing: 0.06em; }
 
+/* The morning flower: lo-fi turtle drawing, small canvas shown with crisp, chunky pixels */
+.flower-panel { display: none; margin-top: 24px; padding: 18px 20px 20px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.flower-panel.show { display: block; animation: slideUp .5s ease; }
+.flower-title { font-family: var(--font-label); font-weight: 400; font-size: calc(13px * var(--ts, 1)); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted2); margin-bottom: 12px; }
+.flower-canvas { display: block; margin: 0 auto; width: min(100%, 270px); height: auto; aspect-ratio: 3 / 4; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(60, 50, 30, 0.12); }
+.flower-caption { margin-top: 12px; font-size: calc(14px * var(--ts, 1)); color: var(--muted); letter-spacing: 0.04em; }
 .goal-banner { display: none; margin-top: 32px; padding: 20px 24px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-align: center; }
 .goal-banner.show { display: block; animation: slideUp .5s cubic-bezier(0.34,1.56,0.64,1); }
 .goal-banner-title { font-family: 'DM Serif Display', serif; font-size: calc(20px * var(--ts, 1)); color: var(--accent3); margin-bottom: 6px; }

@@ -101,6 +101,9 @@ const T = {
     // themes and story video
     themeSky: 'sky (original)', themeFollow: 'follow my mood — changes as you write', themeFollowShort: 'follow my mood', themeAria: 'Theme: {name}',
     storyCta: 'write yours →',
+    // morning flower
+    flowerGrowing: 'grows with each paragraph — {n} of 3', flowerBloom: 'in full bloom',
+    flowerAria: 'Your morning flower, drawn from your moods: {moods}',
   },
   es: {
     keyNotSet: 'Sin clave: se usan palabras clave.',
@@ -175,6 +178,8 @@ const T = {
     entriesInOne: '1 entrada en {month}', entriesInMany: '{n} entradas en {month}',
     themeSky: 'cielo (original)', themeFollow: 'seguir mi ánimo — cambia mientras escribe', themeFollowShort: 'seguir mi ánimo', themeAria: 'Tema: {name}',
     storyCta: 'escriba la suya →',
+    flowerGrowing: 'crece con cada párrafo — {n} de 3', flowerBloom: 'en plena flor',
+    flowerAria: 'Su flor de la mañana, dibujada a partir de sus ánimos: {moods}',
   },
 };
 
@@ -283,6 +288,7 @@ const PAGE_ES = {
   storyLine: 'agregue una frase de lo que escribió (opcional)', storyLineAria: 'Frase opcional para mostrar en su video',
   makeStory: 'hacer video para historias', storyImage: 'Su imagen para historias', shareStory: 'compartir en historias', downloadVideo: 'descargar video',
   calendarAria: 'Calendario', theme: 'Tema de colores', calendar: 'Calendario',
+  flowerTitle: 'su flor de la mañana',
 };
 
 export function translatePage() {

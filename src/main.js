@@ -36,6 +36,7 @@ import { initCircle, keyForStep, setCircleStep } from './circle.js';
 import { initThemes, followMood, readable } from './theme.js';
 import { initVoice } from './voice.js';
 import { notesText, notesStarted, saveToNotes } from './notes.js';
+import { initFlower, updateFlower, resetFlower } from './flower.js';
 
 translatePage();
 // The iPhone app doesn't offer the optional Claude key (App Store rules on buying from another
@@ -175,6 +176,8 @@ async function triggerReward(paraText, index, playIndex, edit = false) {
   const musicIndex = edit && sessionTracks[index] ? sessionTracks[index].musicIndex
     : index === 2 ? 2 : (playIndex % 3 === 2 ? 3 : playIndex % 3);
   if (index !== null) { sessionTracks[index] = { profile, musicIndex, moodData, key }; scheduleSave(0); }
+  // The flower grows a ring of petals for each of the first 3 paragraphs
+  if (onGoal) updateFlower(sessionTracks);
   setCircleStep(completedCount);
   if (onGoal) {
     markPipDone(index, profile.label);
@@ -400,6 +403,7 @@ function clearSession() {
   document.getElementById('goal-banner').classList.remove('show');
   document.getElementById('finish-panel').classList.remove('show');
   setCircleStep(0);
+  resetFlower();
 }
 
 // ─── Journal: auto-save, history, calendar ────────────────────────────────────
@@ -592,6 +596,7 @@ async function openEntry(entry) {
     }
   }
   if (done) updateRing(done);
+  updateFlower(sessionTracks, { instant: true });
   if (sessionTracks.some(Boolean)) document.getElementById('pip-hint').classList.add('visible');
   const titles = [t('title0'), t('title1'), t('title2'), t('title3')];
   document.getElementById('progress-title').textContent = titles[done];
@@ -801,6 +806,7 @@ document.getElementById('finish-btn').addEventListener('click', () => {
 });
 
 initCircle();
+initFlower();
 initThemes();
 initVoice();
 
