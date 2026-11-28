@@ -3,8 +3,8 @@
 // Facebook stories. Falls back to a still picture where the device can't record video.
 import { ctx } from './audio.js';
 import { renderTrack } from './export.js';
-import { describeKey } from './moods.js';
-import { t, moodName } from './i18n.js';
+import { t } from './i18n.js';
+import { makeFlowerFrames } from './flower.js';
 
 const W = 1080, H = 1920, FPS = 30;
 const SEG = 5;          // seconds each paragraph leads before the next one comes in
@@ -123,12 +123,20 @@ function drawBackground(g, { date, line }) {
   g.fillText(APP_URL, W / 2, 1685);
 }
 
+// A rounded card (square corners on older phones without roundRect)
+function card(g, x, y, w, h) {
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, w, h, 28); else g.rect(x, y, w, h);
+}
+
 function makeFrameDrawer(g, opts) {
   const bg = document.createElement('canvas');
   bg.width = W; bg.height = H;
   drawBackground(bg.getContext('2d'), opts);
   const { tracks, starts } = opts;
   const colors = tracks.map(t => t.profile.color);
+  // The morning flower, drawing itself as each paragraph's music comes in
+  const flower = makeFlowerFrames(tracks, starts);
   const wave = new Uint8Array(512);
 
   return function draw(t, analyser) {
@@ -139,7 +147,6 @@ function makeFrameDrawer(g, opts) {
     while (i < starts.length - 1 && t >= starts[i + 1]) i++;
     const into = t - starts[i];
     const color = i > 0 && into < 1 ? mixHex(colors[i - 1], colors[i], into) : colors[i];
-    const { profile, key } = tracks[i];
 
     let level = 0;
     if (analyser) {
@@ -174,14 +181,19 @@ function makeFrameDrawer(g, opts) {
       g.stroke();
     });
 
-    // Mood in the middle of the ring
-    g.textAlign = 'center';
-    g.fillStyle = color;
-    g.font = `400 72px ${SERIF}`;
-    g.fillText(moodName(profile.label), cx, cy + 12);
-    g.fillStyle = '#4b6482';
-    g.font = `400 28px ${MONO}`;
-    g.fillText(describeKey(profile, key), cx, cy + 62);
+    // The flower on its card, in the middle of the ring (in place of the mood's name).
+    // Its pixels are kept chunky for the lo-fi look. A still picture shows it finished.
+    const fw = 432, fh = 576, fx = cx - fw / 2, fy = cy - fh / 2 + 20;
+    g.save();
+    g.shadowColor = 'rgba(40, 60, 90, 0.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
+    g.fillStyle = '#f4ecdf';
+    card(g, fx, fy, fw, fh); g.fill();
+    g.restore();
+    g.save();
+    card(g, fx, fy, fw, fh); g.clip();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(flower(analyser ? t : Infinity), fx, fy, fw, fh);
+    g.restore();
 
     // One dot per paragraph; the playing one is bigger
     const gap = 70, x0 = cx - ((tracks.length - 1) * gap) / 2;

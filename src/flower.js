@@ -230,18 +230,20 @@ function drawLayerNow(layer) {
   if (layer.dot) drawDot(inkCtx, layer.dot); else layer.segs.forEach(s => drawSeg(inkCtx, layer, s));
 }
 
+// The turtle itself: a small arrow pointing the way it's drawing
+function drawTurtle(c, pen) {
+  const [x, y] = px(pen.x, pen.y), a = -pen.a;
+  c.fillStyle = '#2b2b2b';
+  c.beginPath();
+  c.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4);
+  c.lineTo(x + Math.cos(a + 2.5) * 3, y + Math.sin(a + 2.5) * 3);
+  c.lineTo(x + Math.cos(a - 2.5) * 3, y + Math.sin(a - 2.5) * 3);
+  c.fill();
+}
+
 function compose() {
   view.drawImage(ink, 0, 0);
-  if (cursor) {
-    // The turtle itself: a small arrow pointing the way it's drawing
-    const [x, y] = px(cursor.x, cursor.y), a = -cursor.a;
-    view.fillStyle = '#2b2b2b';
-    view.beginPath();
-    view.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4);
-    view.lineTo(x + Math.cos(a + 2.5) * 3, y + Math.sin(a + 2.5) * 3);
-    view.lineTo(x + Math.cos(a - 2.5) * 3, y + Math.sin(a - 2.5) * 3);
-    view.fill();
-  }
+  if (cursor) drawTurtle(view, cursor);
   view.drawImage(grain, 0, 0);
 }
 
@@ -307,4 +309,40 @@ export function resetFlower() {
   clearInk();
   compose();
   els.panel.classList.remove('show');
+}
+
+// ─── For the story video ──────────────────────────────────────────────────────
+// Returns frame(t): the flower as it stands t seconds into the video, on its own small canvas
+// (paper, grain and all), to be drawn scaled up. The stem comes first, each ring of petals is
+// drawn while its paragraph's music starts (starts[i] seconds in), then the leaves and center.
+// frame(Infinity) is the finished flower.
+export function makeFlowerFrames(tracks, starts) {
+  const { layers } = layersFor(tracks || []);
+  const off = makeCanvas(), c = off.getContext('2d');
+  const film = makeGrain();
+  let ring = 0, end = 0;
+  const timed = layers.map(layer => {
+    let begin, dur = layer.ms / 1000;
+    if (layer.sig === 'stem') begin = 0;
+    else if (layer.sig.startsWith('ring')) { begin = Math.max(starts[ring] || 0, ring === 0 ? 0.9 : 0); ring++; }
+    else begin = end;                                   // leaves and center follow the last ring
+    end = Math.max(end, begin + dur);
+    return { layer, begin, dur };
+  });
+  return function frame(t) {
+    c.clearRect(0, 0, W, H);
+    drawPaper(c);
+    let pen = null;
+    for (const { layer, begin, dur } of timed) {
+      if (t < begin) continue;
+      if (layer.dot) { drawDot(c, layer.dot); continue; }
+      const share = dur ? Math.min(1, (t - begin) / dur) : 1;
+      const n = Math.ceil(share * layer.segs.length);
+      for (let i = 0; i < n; i++) drawSeg(c, layer, layer.segs[i]);
+      if (share < 1 && n) { const s = layer.segs[n - 1]; pen = { x: s[2], y: s[3], a: Math.atan2(s[3] - s[1], s[2] - s[0]) }; }
+    }
+    if (pen) drawTurtle(c, pen);
+    c.drawImage(film, 0, 0);
+    return off;
+  };
 }
