@@ -374,20 +374,21 @@ textarea:focus ~ .corner { opacity: 0.9; }
 .flower-style-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted2); font-family: var(--font-ui); font-size: calc(15px * var(--ts, 1)); cursor: pointer; }
 .flower-style-btn[aria-pressed="true"] { background: var(--accent1); color: #fff; }
 .flower-style-btn:focus-visible, .flower-copy:focus-visible, .flower-code-pre:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-/* Dark · code: a terminal look for the whole flower panel */
-.flower-panel.code { background: #0b100d; border-color: #1f2d24; box-shadow: 0 12px 40px rgba(5, 20, 10, 0.35); }
-.flower-panel.code .flower-title { color: #9fe0a8; }
-.flower-panel.code .flower-caption { color: #c3d8c8; font-family: var(--font-label); }
-.flower-panel.code .flower-style { background: #121a15; border-color: #24352a; }
-.flower-panel.code .flower-style-btn { color: #c3d8c8; }
-.flower-panel.code .flower-style-btn[aria-pressed="true"] { background: #5fd06c; color: #08120b; }
-.flower-panel.code .flower-canvas { width: min(100%, 380px); image-rendering: auto; background: #0a0d0b; box-shadow: 0 0 0 1px #24352a, 0 0 28px rgba(95, 208, 108, 0.14); }
+/* Dark · code: a terminal look for the whole flower panel, in a night shade of the page's color
+   theme. flower.js sets the --fl-* colors from the theme (checked for contrast); these are fallbacks. */
+.flower-panel.code { background: var(--fl-panel, #0b100d); border-color: var(--fl-line, #1f2d24); box-shadow: 0 12px 40px var(--fl-glow, rgba(5, 20, 10, 0.35)); }
+.flower-panel.code .flower-title { color: var(--fl-ink, #9fe0a8); }
+.flower-panel.code .flower-caption { color: var(--fl-soft, #c3d8c8); font-family: var(--font-label); }
+.flower-panel.code .flower-style { background: var(--fl-pre, #121a15); border-color: var(--fl-line, #24352a); }
+.flower-panel.code .flower-style-btn { color: var(--fl-ink, #c3d8c8); }
+.flower-panel.code .flower-style-btn[aria-pressed="true"] { background: var(--fl-btn, #5fd06c); color: var(--fl-btn-ink, #08120b); }
+.flower-panel.code .flower-canvas { width: min(100%, 380px); image-rendering: auto; background: var(--fl-bg, #0a0d0b); box-shadow: 0 0 0 1px var(--fl-line, #24352a), 0 0 28px var(--fl-glow, rgba(95, 208, 108, 0.14)); }
 .flower-code { margin-top: 16px; text-align: left; }
-.flower-code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #c3d8c8; font-size: calc(14px * var(--ts, 1)); }
-.flower-copy { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #5fd06c; background: transparent; color: #9fe0a8; font-family: var(--font-label); font-size: calc(14px * var(--ts, 1)); cursor: pointer; }
-.flower-code-pre { margin: 0; max-height: 340px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: #060907; border: 1px solid #1f2d24; color: #e3efe6; font-family: var(--font-label); font-size: calc(13px * var(--ts, 1)); line-height: 1.55; white-space: pre; }
-.flower-code-pre .py-c { color: #8fa898; }
-.flower-code-pre .py-k { color: #f0a6ca; }
+.flower-code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--fl-soft, #c3d8c8); font-size: calc(14px * var(--ts, 1)); }
+.flower-copy { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--fl-btn, #5fd06c); background: transparent; color: var(--fl-ink, #9fe0a8); font-family: var(--font-label); font-size: calc(14px * var(--ts, 1)); cursor: pointer; }
+.flower-code-pre { margin: 0; max-height: 340px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--fl-pre, #060907); border: 1px solid var(--fl-line, #1f2d24); color: var(--fl-ink, #e3efe6); font-family: var(--font-label); font-size: calc(13px * var(--ts, 1)); line-height: 1.55; white-space: pre; }
+.flower-code-pre .py-c { color: var(--fl-comment, #8fa898); }
+.flower-code-pre .py-k { color: var(--fl-key, #f0a6ca); }
 .flower-code-pre .py-s { color: #f2cc7a; }
 .flower-code-pre .py-n { color: #8fd3ff; }
 .goal-banner { display: none; margin-top: 32px; padding: 20px 24px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-align: center; }

@@ -110,6 +110,7 @@ const T = {
     py3dHow: 'Save this as flower.py, then run it in a terminal: python3 flower.py   (Ctrl+C stops it)',
     py3dRings: 'One line per paragraph: mood, color, petals, length, width, shape, lift, curl, twist, every-other length, second layer',
     py3dSize: 'Fit the picture to the terminal window', py3dWindows: 'turns on colors in the Windows terminal',
+    py3dTheme: 'Colors from your color theme: shadow tint and background',
   },
   es: {
     keyNotSet: 'Sin clave: se usan palabras clave.',
@@ -192,6 +193,7 @@ const T = {
     py3dHow: 'Guárdelo como flower.py y ejecútelo en una terminal: python3 flower.py   (Ctrl+C lo detiene)',
     py3dRings: 'Una línea por párrafo: ánimo, color, pétalos, largo, ancho, forma, inclinación, curva, giro, largo alterno, segunda capa',
     py3dSize: 'Ajustar el dibujo al tamaño de la terminal', py3dWindows: 'activa los colores en la terminal de Windows',
+    py3dTheme: 'Colores de su tema: tono de las sombras y fondo',
   },
 };
 

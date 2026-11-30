@@ -4,7 +4,9 @@ import { MOODS, isMood } from './moods.js';
 import { t, moodName } from './i18n.js';
 
 const STORE = 'tmf_theme';
+const SKY = '#2766a8';          // the stylesheet's own accent (the "sky" theme)
 let current = 'sky';
+let accent = SKY;               // the accent color the page shows right now
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -15,11 +17,16 @@ function mix(a, b, t) {   // t = how much of b
   return '#' + A.map((v, i) => Math.round(v * (1 - t) + B[i] * t).toString(16).padStart(2, '0')).join('');
 }
 
-function luminance(hex) {
+export function luminance(hex) {
   return hexToRgb(hex).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
     .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 }
+export function contrastRatio(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 // Darken a color just enough that text in it (or white text on it) is easy to read
+export { mix as mixHex };
 export function readable(hex) {
   let c = hex;
   for (let i = 0; i < 20 && (1.05 / (luminance(c) + 0.05)) < 4.8; i++) c = mix(c, '#000000', 0.08);
@@ -57,7 +64,13 @@ function paint(color) {
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = vars ? vars['--sky1'] : '#a9d2f5';
+  accent = color || SKY;
+  // Parts that pick up the theme on their own (the dark · code flower) listen for this
+  document.dispatchEvent(new CustomEvent('tmf-theme', { detail: { accent } }));
 }
+
+// The page's accent color right now (the raw mood color for mood themes)
+export function currentAccent() { return accent; }
 
 function choose(name, save = true) {
   current = name;

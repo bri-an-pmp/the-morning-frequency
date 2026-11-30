@@ -18,8 +18,21 @@ const STEM_H = 1.45, STEM_R = 0.035;
 const RING_LEN = [1, 0.72, 0.46];                // outer, middle, inner ring
 const NT = 32, NS = 11;                           // samples along and across each petal
 const RAMP = '.:-=+*cxoaOB#%@';
-export const BG = '#0a0d0b';
 const STEM_RGB = [95, 208, 108];
+// Night colors worked out from the page's color theme (see setNight): the background is a deep
+// shade of it, shadows on the petals lean toward it, and the stem blends a little toward it.
+// The petals keep their mood colors.
+let night = nightFor('#2766a8');
+function nightFor(accentHex) {
+  const a = rgbOf(accentHex);
+  return {
+    bg: a.map(v => Math.round(v * 0.1 + 6)),
+    shade: a.map(v => Math.round(v + (255 - v) * 0.15)),
+    stem: STEM_RGB.map((v, i) => Math.round(v * 0.75 + a[i] * 0.25)),
+  };
+}
+export function setNight(accentHex) { night = nightFor(accentHex); }
+export function nightBg() { return '#' + night.bg.map(v => v.toString(16).padStart(2, '0')).join(''); }
 
 // Petal width along its length (t from 0 at the center to 1 at the tip)
 const SHAPES = {
@@ -118,7 +131,7 @@ export function buildModel(rings, center) {
     const y = -STEM_H * i / 47;
     for (let j = 0; j < 8; j++) {
       const a = 2 * Math.PI * j / 8;
-      pts.push([STEM_R * Math.cos(a), y, STEM_R * Math.sin(a), Math.cos(a), 0, Math.sin(a), ...STEM_RGB, 0, 0, 0, 0]);
+      pts.push([STEM_R * Math.cos(a), y, STEM_R * Math.sin(a), Math.cos(a), 0, Math.sin(a), ...night.stem, 0, 0, 0, 0]);
     }
   }
   rings.forEach((ring, i) => {
@@ -138,7 +151,7 @@ export function buildModel(rings, center) {
     }
   });
   if (rings.length >= 3) {
-    for (const [y, phi] of LEAVES) addPetal(pts, LEAF, 0.6, LEAF.lift, LEAF.curl, phi, 0, 0.02, [0, y, 0], STEM_RGB, 4);
+    for (const [y, phi] of LEAVES) addPetal(pts, LEAF, 0.6, LEAF.lift, LEAF.curl, phi, 0, 0.02, [0, y, 0], night.stem, 4);
   }
   if (rings.length) {
     const rgb = glow(center);
@@ -166,6 +179,7 @@ export function renderGrid(pts, yaw, grow = [1, 1, 1, 1, 1, 1], cols = COLS, row
   const Lx = lx / ll, Ly = ly / ll, Lz = lz / ll;
   const hx0 = Lx, hy0 = Ly, hz0 = Lz + 1, hl = Math.sqrt(hx0 * hx0 + hy0 * hy0 + hz0 * hz0);
   const Hx = hx0 / hl, Hy = hy0 / hl, Hz = hz0 / hl;
+  const [S0, S1, S2] = night.shade;
   for (const q of pts) {
     const g = grow[q[9]];
     if (!(g > 0)) continue;
@@ -195,7 +209,10 @@ export function renderGrid(pts, yaw, grow = [1, 1, 1, 1, 1, 1], cols = COLS, row
     v = Math.min(1, v);
     zb[k] = z2; lum[k] = v;
     const m = 0.55 + 0.95 * v;
-    rr[k] = Math.min(255, q[6] * m); gg[k] = Math.min(255, q[7] * m); bb[k] = Math.min(255, q[8] * m);
+    const tint = (1 - v) * 0.3;                                    // shadows lean toward the theme color
+    rr[k] = Math.min(255, q[6] * m * (1 - tint) + S0 * 0.8 * tint);
+    gg[k] = Math.min(255, q[7] * m * (1 - tint) + S1 * 0.8 * tint);
+    bb[k] = Math.min(255, q[8] * m * (1 - tint) + S2 * 0.8 * tint);
   }
   // Characters: density for brightness, slashes along the outlines
   const chars = new Array(size).fill(' ');
@@ -230,7 +247,7 @@ export function renderGrid(pts, yaw, grow = [1, 1, 1, 1, 1, 1], cols = COLS, row
 // Paint a grid onto a canvas the size of the picture
 export function drawGrid(c, grid) {
   const cw = PIC_W / grid.cols, chh = PIC_H / grid.rows;
-  c.fillStyle = BG; c.fillRect(0, 0, PIC_W, PIC_H);
+  c.fillStyle = nightBg(); c.fillRect(0, 0, PIC_W, PIC_H);
   c.font = `${Math.round(chh * 1.02)}px "DM Mono", ui-monospace, Menlo, monospace`;
   c.textBaseline = 'top'; c.textAlign = 'center';
   for (let k = 0; k < grid.chars.length; k++) {
@@ -291,7 +308,10 @@ RINGS = [
 ${ringLines.join('\n')}
 ]
 CENTER = (${glow(center).join(', ')})
-STEM = (${STEM_RGB.join(', ')})
+STEM = (${night.stem.join(', ')})
+# ${t('py3dTheme')}
+SHADE = (${night.shade.join(', ')})
+BG = (${night.bg.join(', ')})
 
 PIC_W, PIC_H = ${PIC_W}.0, ${PIC_H}.0
 D2R = math.pi / 180
@@ -420,7 +440,8 @@ def render(pts, yaw, grow, cols, rows):
         v = min(1, v)
         zb[k], lum[k] = z2, v
         m = 0.55 + 0.95 * v
-        col_rgb[k] = [min(255, rgb[0] * m), min(255, rgb[1] * m), min(255, rgb[2] * m)]
+        tint = (1 - v) * 0.3
+        col_rgb[k] = [min(255, rgb[i] * m * (1 - tint) + SHADE[i] * 0.8 * tint) for i in range(3)]
     def height(c, r):
         if c < 0 or c >= cols or r < 0 or r >= rows or zb[r * cols + c] <= -1e8:
             return 0
@@ -494,7 +515,7 @@ if __name__ == "__main__":
         while True:
             tm = time.time() - start
             frame = render(pts, 0.6 + tm * 0.35, growth(tm), cols, rows)
-            print("\\x1b[H\\x1b[48;2;10;13;11m" + frame + "\\x1b[0m", end="", flush=True)
+            print("\\x1b[H\\x1b[48;2;%d;%d;%dm" % BG + frame + "\\x1b[0m", end="", flush=True)
             time.sleep(1 / 15)
     except KeyboardInterrupt:
         print("\\x1b[0m\\x1b[?25h")

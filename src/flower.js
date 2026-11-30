@@ -9,7 +9,8 @@
 // text characters, with the Python program that prints it in a terminal; see flower3d.js).
 import { moodProfile } from './moods.js';
 import { t, moodName, LOCALE } from './i18n.js';
-import { buildModel, renderGrid, drawGrid, growthAt, springOut, pythonProgram, PIC_W, PIC_H } from './flower3d.js';
+import { buildModel, renderGrid, drawGrid, growthAt, springOut, pythonProgram, setNight, nightBg, PIC_W, PIC_H } from './flower3d.js';
+import { currentAccent, mixHex as mixColor, contrastRatio } from './theme.js';
 
 const W = 180, H = 240;            // canvas pixels
 const CX = 90, CY = 92;            // the flower's center
@@ -248,7 +249,46 @@ export function initFlower() {
     new IntersectionObserver(entries => { onScreen = entries[0].isIntersecting; wake3d(); }).observe(els.panel);
   }
   document.addEventListener('visibilitychange', wake3d);
+  document.addEventListener('tmf-theme', onTheme);
+  applyNight();
   applyStyle();
+}
+
+// ─── Dark · code colors follow the page's color theme ─────────────────────────
+// Lighten a color until it reads well on `bg` (at least 4.5:1)
+function legible(color, bg) {
+  let c = color;
+  for (let i = 0; i < 20 && contrastRatio(c, bg) < 4.5; i++) c = mixColor(c, '#ffffff', 0.12);
+  return c;
+}
+function applyNight() {
+  const a = currentAccent();
+  setNight(a);
+  const bg = nightBg();
+  const panel = mixColor(bg, a, 0.05), pre = mixColor(bg, '#000000', 0.35);
+  let btn = mixColor(a, '#ffffff', 0.4);
+  for (let i = 0; i < 20 && contrastRatio(btn, bg) < 4.5; i++) btn = mixColor(btn, '#ffffff', 0.12);
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+  const vars = {
+    '--fl-bg': bg, '--fl-panel': panel, '--fl-pre': pre,
+    '--fl-line': mixColor(bg, a, 0.3),
+    '--fl-ink': legible(mixColor(a, '#ffffff', 0.82), panel),
+    '--fl-soft': legible(mixColor(a, '#ffffff', 0.6), panel),
+    '--fl-comment': legible(mixColor(a, '#ffffff', 0.5), pre),
+    '--fl-key': legible(mixColor(a, '#ffffff', 0.45), pre),
+    '--fl-btn': btn, '--fl-btn-ink': bg,
+    '--fl-glow': `rgba(${r}, ${g}, ${b}, 0.22)`,
+  };
+  Object.entries(vars).forEach(([k, v]) => els.panel.style.setProperty(k, v));
+}
+function onTheme() {
+  applyNight();
+  if (style === 'code' && g3.model) {
+    const { rings, center } = layersFor(lastTracks);
+    g3.model = buildModel(rings, center);        // the stem's color comes from the theme
+    render3d(performance.now());
+  }
+  if (lastTracks.length) { const { rings, center } = layersFor(lastTracks); showPython(pythonProgram(rings, center)); }
 }
 
 // Switch between paper and code; the flower is shown at once in the new style
