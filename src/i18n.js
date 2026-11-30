@@ -103,7 +103,6 @@ const T = {
     storyCta: 'write yours →',
     // morning flower
     flowerGrowing: 'grows with each paragraph — {n} of 3', flowerBloom: 'in full bloom',
-    flowerAria: 'Your morning flower, drawn from your moods: {moods}',
     codeCopied: 'copied ✓', codeCopyFailed: 'couldn’t copy — select the code and copy it',
     flowerAria3d: 'Your morning flower in 3D, made of text characters and turning slowly. Moods: {moods}',
     py3dTitle: 'The Morning Frequency: your morning flower in 3D, drawn with text characters',
@@ -186,7 +185,6 @@ const T = {
     themeSky: 'cielo (original)', themeFollow: 'seguir mi ánimo — cambia mientras escribe', themeFollowShort: 'seguir mi ánimo', themeAria: 'Tema: {name}',
     storyCta: 'escriba la suya →',
     flowerGrowing: 'crece con cada párrafo — {n} de 3', flowerBloom: 'en plena flor',
-    flowerAria: 'Su flor de la mañana, dibujada a partir de sus ánimos: {moods}',
     codeCopied: 'copiado ✓', codeCopyFailed: 'no se pudo copiar: seleccione el código y cópielo',
     flowerAria3d: 'Su flor de la mañana en 3D, hecha de caracteres de texto y girando despacio. Ánimos: {moods}',
     py3dTitle: 'The Morning Frequency: su flor de la mañana en 3D, dibujada con caracteres de texto',
@@ -302,7 +300,7 @@ const PAGE_ES = {
   storyLine: 'agregue una frase de lo que escribió (opcional)', storyLineAria: 'Frase opcional para mostrar en su video',
   makeStory: 'hacer video para historias', storyImage: 'Su imagen para historias', shareStory: 'compartir en historias', downloadVideo: 'descargar video',
   calendarAria: 'Calendario', theme: 'Tema de colores', calendar: 'Calendario',
-  flowerTitle: 'su flor de la mañana', flowerStyleAria: 'Estilo de la flor', flowerPaper: 'papel', flowerCode: 'oscuro · código',
+  flowerTitle: 'su flor de la mañana',
   flowerCodeTitle: 'el programa Python que dibuja esta flor en una terminal', flowerCopy: 'copiar Python', flowerCodeAria: 'Código Python de su flor',
 };
 

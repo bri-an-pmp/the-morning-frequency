@@ -4,7 +4,7 @@
 import { ctx } from './audio.js';
 import { renderTrack } from './export.js';
 import { t } from './i18n.js';
-import { makeFlowerFrames, flowerStyle } from './flower.js';
+import { makeFlowerFrames } from './flower.js';
 import { nightBg } from './flower3d.js';
 
 const W = 1080, H = 1920, FPS = 30;
@@ -187,12 +187,11 @@ function makeFrameDrawer(g, opts) {
     const fw = 432, fh = 576, fx = cx - fw / 2, fy = cy - fh / 2 + 20;
     g.save();
     g.shadowColor = 'rgba(40, 60, 90, 0.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
-    g.fillStyle = flowerStyle() === 'code' ? nightBg() : '#f4ecdf';
+    g.fillStyle = nightBg();
     card(g, fx, fy, fw, fh); g.fill();
     g.restore();
     g.save();
     card(g, fx, fy, fw, fh); g.clip();
-    g.imageSmoothingEnabled = flowerStyle() === 'code';   // chunky pixels for paper, smooth letters for code
     g.drawImage(flower(analyser ? t : Infinity), fx, fy, fw, fh);
     g.restore();
 
