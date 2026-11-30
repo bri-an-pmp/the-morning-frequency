@@ -20,8 +20,9 @@ const RING_RADIUS = [58, 39, 21];  // outer, middle, inner ring (pixels, before 
 
 // ─── Style (paper or code), remembered between visits ─────────────────────────
 const STYLE_KEY = 'tmf_flower_style';
-let style = 'paper';
-try { if (localStorage.getItem(STYLE_KEY) === 'code') style = 'code'; } catch (e) { /* default */ }
+// Dark · code is the default; someone who picked paper keeps paper
+let style = 'code';
+try { if (localStorage.getItem(STYLE_KEY) === 'paper') style = 'paper'; } catch (e) { /* default */ }
 export function flowerStyle() { return style; }
 
 
